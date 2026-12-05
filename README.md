@@ -34,6 +34,10 @@ npm test && npm run lint && npm run build
 
 Docker: `docker build -t burza-kamionu . && docker run -p 3000:3000 --env-file .env.local burza-kamionu` (při startu proběhnou migrace).
 
+## Ověření na živé adrese
+
+`e2e/e2e.mjs` (Playwright, spouští se mimo repo s `npm i playwright`): `BASE=… RUN=… PW=… DEMO=… ADMIN=… node e2e.mjs register`, pak admin přes `db:make-admin` a `node e2e.mjs flow` (náklad Praha→Mnichov, filtr s rádiem a Kč/km, návrhy, zájem s protinabídkou, přijetí a kontakty, hotovo, hodnocení). `e2e/cancel.mjs` – admin zruší rezervaci. Hesla jen v proměnných prostředí.
+
 ## Nasazení (Vercel)
 
 Projekt napojený na repo, framework **Next.js** (výslovně), region `fra1`, build command `npm run vercel-build`, proměnné z `.env.example` jako *sensitive*. V Neonu přidat produkční adresu do *Auth → trusted domains*. Postup: `PLAYBOOK.md` v `oom-repa/factory`.
