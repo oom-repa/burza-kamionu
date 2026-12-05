@@ -1,1 +1,39 @@
-# burza-kamionu
+# Burza kamionů (burza-kamionu)
+
+Load board (MVP): odesílatelé vypisují náklady, dopravci volné kamiony a zpáteční trasy. Burza je páruje podle trasy (rádius km), termínu a návěsu, ukazuje orientační Kč/km a „návrhy“ nákladů po trase kamionu. Po přijetí zájmu se oběma stranám odkryjí kontakty; smlouva, přeprava i platba běží mimo systém. Zadání: https://trello.com/c/rfpFg53L
+
+**Stack:** Next.js 16 (App Router) + TypeScript + Tailwind, Neon Postgres + Drizzle (jen query builder), Neon Auth (Managed Better Auth, e-mail + heslo). Hosting Vercel (`fra1`), `Dockerfile` jako záložní cesta.
+
+## Role a stránky
+
+- **Odesílatel** (`/naklady`, `/naklady/novy`, `/kamiony`): vypsání nákladu, zájmy dopravců (přijmout / odmítnout), „hotovo“ po převozu, hodnocení; prohlížení volných kamionů.
+- **Dopravce** (`/burza`, `/moje-kamiony`, `/zajmy`): filtr nákladů (odkud + rádius, kam + rádius, datum, návěs, min. cena; řazení podle data nebo Kč/km), „Mám zájem“ se zprávou a protinabídkou, volné kamiony s návrhy nákladů po trase, historie zájmů.
+- **Admin** (`/admin`): schvalování firem (neschválená firma jen prohlíží), přehled aktivity, zrušení rezervace při sporu.
+- `/naklad/[id]` detail nákladu, `/firma/[id]` profil firmy (dokončené přepravy, palce, komentáře).
+
+Po registraci si uživatel na `/profil` zvolí odesílatel / dopravce a vyplní firmu. Admina nastaví `npm run db:make-admin -- <email>` (uživatel se nejdřív zaregistruje).
+
+## Struktura
+
+- `lib/freight.ts` – čistá logika: číselníky, vzdálenost (haversine × 1,3), Kč/km, filtry, návrhy po trase (testy v `tests/`)
+- `app/actions.ts` – všechny zápisy (server actions); oprávnění podle role a vlastníka se kontrolují tady (`lib/access.ts`) – „RLS“ ze zadání vynucená na serveru
+- `lib/queries.ts` – čtení, expirace starých nabídek (při načtení výpisů), statistiky důvěry
+- `migrations/NNN_*.sql` + `scripts/migrate.mjs` – migrace (na Vercelu při produkčním buildu); `002_cities.sql` – číselník ~220 měst se souřadnicemi
+- `seed.sql` – fiktivní demo data (3 odesílatelé, 3 dopravci, 12 nákladů, 5 kamionů, termíny relativně k dnešku)
+- Přijetí zájmu je atomické: `UPDATE loads … WHERE status = 'open'` + unikátní index na přijatý zájem (max. 1 rezervace)
+
+## Spuštění
+
+```bash
+cp .env.example .env.local   # hodnoty z Neon konzole
+npm install
+npm run db:migrate && npm run db:seed
+npm run dev
+npm test && npm run lint && npm run build
+```
+
+Docker: `docker build -t burza-kamionu . && docker run -p 3000:3000 --env-file .env.local burza-kamionu` (při startu proběhnou migrace).
+
+## Nasazení (Vercel)
+
+Projekt napojený na repo, framework **Next.js** (výslovně), region `fra1`, build command `npm run vercel-build`, proměnné z `.env.example` jako *sensitive*. V Neonu přidat produkční adresu do *Auth → trusted domains*. Postup: `PLAYBOOK.md` v `oom-repa/factory`.

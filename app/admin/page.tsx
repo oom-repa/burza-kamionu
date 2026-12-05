@@ -1,0 +1,108 @@
+import Link from "next/link";
+import { desc, sql } from "drizzle-orm";
+import { cancelReservation, verifyCompany } from "@/app/actions";
+import { KM_NOTE, LoadTable } from "@/components/load-table";
+import { CompanyBadge } from "@/components/ui";
+import { requireAdmin } from "@/lib/access";
+import { db } from "@/lib/db";
+import { citiesById, companyStats, expireOld, routeOf } from "@/lib/queries";
+import { companies, loads } from "@/lib/schema";
+
+/** Provozovatel: schvalování firem, přehled aktivity, ruční řešení sporů (zrušení rezervace). */
+export default async function AdminPage() {
+  await requireAdmin();
+  await expireOld();
+  const [allCompanies, recentLoads, cityMap, stats, counts] = await Promise.all([
+    db().select().from(companies).orderBy(companies.verified, desc(companies.createdAt)),
+    db().select().from(loads).orderBy(desc(loads.createdAt)).limit(30),
+    citiesById(),
+    companyStats(),
+    db().execute<{ label: string; n: number }>(sql`
+      SELECT 'Firmy ke schválení' AS label, count(*) FILTER (WHERE NOT verified) AS n FROM companies
+      UNION ALL SELECT 'Otevřené náklady', count(*) FROM loads WHERE status = 'open'
+      UNION ALL SELECT 'Rezervované náklady', count(*) FROM loads WHERE status = 'reserved'
+      UNION ALL SELECT 'Dokončené přepravy', count(*) FROM loads WHERE status = 'done'
+      UNION ALL SELECT 'Expirované náklady', count(*) FROM loads WHERE status = 'expired'
+      UNION ALL SELECT 'Volné kamiony', count(*) FROM trucks WHERE status = 'active'
+      UNION ALL SELECT 'Zájmy za 7 dní', count(*) FROM interests WHERE created_at > now() - interval '7 days'`),
+  ]);
+  const names = new Map(allCompanies.map((c) => [c.id, c.name]));
+
+  return (
+    <div>
+      <h1 className="h1">Administrace</h1>
+      <div className="mb-4 flex flex-wrap gap-2">
+        {counts.rows.map((c) => (
+          <div key={c.label} className="card min-w-32 text-center">
+            <div className="text-xl font-bold">{c.n}</div>
+            <div className="text-xs text-slate-500">{c.label}</div>
+          </div>
+        ))}
+      </div>
+
+      <h2 className="h2">Firmy</h2>
+      <div className="overflow-x-auto rounded border border-slate-200">
+        <table className="table">
+          <thead>
+            <tr>
+              <th>Firma</th>
+              <th>Typ</th>
+              <th>IČO</th>
+              <th>Kontakt</th>
+              <th>Město</th>
+              <th>Vozy</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {allCompanies.map((c) => (
+              <tr key={c.id}>
+                <td>
+                  <CompanyBadge id={c.id} name={c.name} stats={stats.get(c.id)} />
+                </td>
+                <td>{c.type === "carrier" ? "dopravce" : "odesílatel"}</td>
+                <td>{c.ico}</td>
+                <td className="text-xs">
+                  {c.contactName}, {c.phone}, {c.email}
+                </td>
+                <td>{c.city}</td>
+                <td className="text-xs">{c.type === "carrier" && `${c.fleetCount} · ${c.fleetTypes}`}</td>
+                <td>
+                  {c.verified ? (
+                    <span className="text-xs text-green-700">ověřená ✓</span>
+                  ) : (
+                    <form action={verifyCompany.bind(null, c.id)}>
+                      <button className="btn-primary">Schválit</button>
+                    </form>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <h2 className="h2">Poslední náklady</h2>
+      <LoadTable
+        showStatus
+        rows={recentLoads.map((load) => ({
+          load,
+          shipper: { id: load.shipperId, name: names.get(load.shipperId) ?? "" },
+          ...routeOf(cityMap, load.fromCityId, load.toCityId, load.price),
+          extra:
+            load.status === "reserved" ? (
+              <form action={cancelReservation.bind(null, load.id)}>
+                <button className="btn text-red-700">Zrušit rezervaci</button>
+              </form>
+            ) : (
+              <Link href={`/naklad/${load.id}`} className="text-xs text-blue-700">
+                detail
+              </Link>
+            ),
+        }))}
+        stats={stats}
+      />
+      {KM_NOTE}
+    </div>
+  );
+}

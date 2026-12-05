@@ -1,0 +1,41 @@
+@import "tailwindcss";
+
+.btn {
+  @apply inline-block rounded border border-slate-300 bg-white px-2.5 py-1 text-sm font-medium hover:bg-slate-50 disabled:opacity-50;
+}
+.btn-primary {
+  @apply inline-block rounded bg-blue-700 px-2.5 py-1 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50;
+}
+.input {
+  @apply w-full rounded border border-slate-300 bg-white px-2 py-1 text-sm;
+}
+.label {
+  @apply flex flex-col gap-0.5 text-xs font-medium text-slate-600;
+}
+.card {
+  @apply rounded border border-slate-200 bg-white p-3;
+}
+.h1 {
+  @apply mb-3 text-xl font-bold;
+}
+.h2 {
+  @apply mt-6 mb-2 text-base font-semibold;
+}
+.table {
+  @apply w-full border-collapse bg-white text-sm;
+}
+.table th {
+  @apply border-b border-slate-300 bg-slate-100 px-2 py-1 text-left text-xs font-semibold whitespace-nowrap text-slate-600;
+}
+.table td {
+  @apply border-b border-slate-100 px-2 py-1 align-top;
+}
+.table tbody tr:hover {
+  @apply bg-blue-50;
+}
+.num {
+  @apply text-right tabular-nums whitespace-nowrap;
+}
+.note {
+  @apply mb-3 rounded bg-amber-50 p-2 text-sm text-amber-800;
+}
