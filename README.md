@@ -20,6 +20,7 @@ Po registraci si uživatel na `/profil` zvolí odesílatel / dopravce a vyplní 
 - `lib/queries.ts` – čtení, expirace starých nabídek (při načtení výpisů), statistiky důvěry
 - `migrations/NNN_*.sql` + `scripts/migrate.mjs` – migrace (na Vercelu při produkčním buildu); `002_cities.sql` – číselník ~220 měst se souřadnicemi
 - `seed.sql` – fiktivní demo data (3 odesílatelé, 3 dopravci, 12 nákladů, 5 kamionů, termíny relativně k dnešku)
+- `lib/demo-data.ts` – po přihlášení doplní chybějící roli (odesílatel) a fiktivní schválenou firmu, odesílateli 2 vlastní náklady (jeden se zájmem dopravce), dopravci 2 kamiony
 - Přijetí zájmu je atomické: `UPDATE loads … WHERE status = 'open'` + unikátní index na přijatý zájem (max. 1 rezervace)
 
 ## Spuštění

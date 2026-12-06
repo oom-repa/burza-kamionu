@@ -1,10 +1,15 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { currentAccount } from "@/lib/access";
+import { currentUser } from "@/lib/auth";
+import { ensureDemoData } from "@/lib/demo-data";
 
 const HOME = { shipper: "/naklady", carrier: "/burza", admin: "/admin" };
 
 export default async function Home() {
+  // Přihlášený bez role, firmy nebo vlastních položek dostane ukázková data (lib/demo-data.ts).
+  const user = await currentUser();
+  if (user) await ensureDemoData(user);
   const account = await currentAccount();
   if (account) redirect(account.profile ? HOME[account.profile.role] : "/profil");
 
