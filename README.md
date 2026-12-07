@@ -1,8 +1,57 @@
 # Burza kamionů (burza-kamionu)
 
-Load board (MVP): odesílatelé vypisují náklady, dopravci volné kamiony a zpáteční trasy. Burza je páruje podle trasy (rádius km), termínu a návěsu, ukazuje orientační Kč/km a „návrhy“ nákladů po trase kamionu. Po přijetí zájmu se oběma stranám odkryjí kontakty; smlouva, přeprava i platba běží mimo systém. Zadání: https://trello.com/c/rfpFg53L
+Load board (MVP): odesílatelé vypisují náklady, dopravci volné kamiony a zpáteční trasy. Burza je páruje podle trasy (rádius km), termínu a návěsu, ukazuje orientační Kč/km a „návrhy“ nákladů po trase kamionu. Po přijetí zájmu se oběma stranám odkryjí kontakty; smlouva, přeprava i platba běží mimo systém.
 
 **Stack:** Next.js 16 (App Router) + TypeScript + Tailwind, Neon Postgres + Drizzle (jen query builder), Neon Auth (Managed Better Auth, e-mail + heslo). Hosting Vercel (`fra1`), `Dockerfile` jako záložní cesta.
+
+## Kontext
+
+Co appka řeší a proč. Tahle sekce je zadání pro vývojáře a coding agenty; zbytek README popisuje, co je hotové a jak to spustit.
+
+### Problém
+Kamiony často jezdí jedním směrem naložené a zpět prázdné.
+
+### Pro koho
+Odesílatelé nákladů a dopravci, hlavně dispečeři u počítače. Provozovatel schvaluje firmy.
+
+### Co má appka dělat
+- Firemní profily (název, IČO, kontakt, město; dopravce navíc vozový park). Provozovatel registrace schvaluje, neschválená firma jen prohlíží.
+- Nabídka nákladu: odkud a kam, datum nakládky s tolerancí, zboží, váha, ložné metry nebo palety, typ návěsu, ADR, cena nebo dohodou, stav (otevřená, rezervovaná, domluvená, expirovaná).
+- Volný kamion: odkud, kam jede, datum, typ návěsu, volná kapacita.
+- Hledání a párování je jádro: dopravce filtruje náklady podle místa s okruhem v kilometrech (tabulka měst se souřadnicemi), směru, data, návěsu a ceny; řazení podle data a ceny za kilometr. Odesílatel stejně prohlíží volné kamiony.
+- Návrhy: k volnému kamionu systém nabídne náklady začínající blízko trasy ve shodném termínu.
+- Zájem a domluva: dopravce projeví zájem se zprávou nebo protinabídkou, odesílatel přijme, oběma se odkryjí kontakty a náklad je rezervovaný. Po převozu se označí hotovo.
+- Kontakty až po přijetí zájmu; náklad má nejvýš jednu aktivní rezervaci; nabídky po datu nakládky samy expirují.
+- Cena za kilometr se počítá ze vzdušné vzdálenosti krát 1,3 a uvádí se jako orientační.
+- Důvěra: počet dokončených přeprav na profilu, hodnocení palcem a komentářem.
+- Provozovatel: schvalování firem, přehled aktivity, zrušení rezervace při sporu.
+- Vzhled hustý, tabulkový, s rychlými filtry.
+
+### Co záměrně není v rozsahu
+- Platby a faktury, sledování polohy, přepravní doklady, mapové služby, aukce v reálném čase, napojení na jiné burzy, AI.
+
+### Hotovo, když
+1. Odesílatel vypíše náklad Praha–Mnichov; dopravce ho najde filtrem s okruhem a vidí cenu za kilometr.
+2. Dopravce projeví zájem s protinabídkou, odesílatel přijme, kontakty se odkryjí.
+3. Návrhy k volnému kamionu ukazují náklady po trase ve shodném termínu.
+4. Po dokončení se počítá historie a hodnocení; stará nabídka expiruje.
+
+### Kde je potenciál a co má prototyp ověřit
+- Bolest je skutečná, ale řeší se dvacet let: burzy nákladů jsou vyspělý obor se silnými hráči (TIMOCOM, Trans.eu) a statisíci nabídek denně.
+- Zavedený model je měsíční paušál za uživatele bez provize z přepravy.
+- Vítěz bere síťový efekt; bez kritické hustoty nabídek je burza bezcenná.
+- Ověřit: dává párování podle trasy použitelné výsledky?
+
+### Rizika a hranice
+- Kapitálově náročné a pomalé získávání obou stran, tenké marže.
+- Smlouva, přeprava a platba běží mimo appku.
+- Nápad je v archivu, zaznamenaný pro úplnost.
+
+### Zásady pro prototyp
+- Řeší se hlavní průchod, ne okrajové stavy. Appka má vypadat jako hotový produkt, uvnitř zůstat jednoduchá.
+- Nemusí být v produkční kvalitě, ale musí jít snadno hlásit a rychle opravovat chyby.
+- Rozhoduje, jestli prototyp ukáže podnikatelský potenciál nápadu.
+- Repo je veřejné: žádná tajemství, v seedu jen vymyšlená data.
 
 ## Role a stránky
 
