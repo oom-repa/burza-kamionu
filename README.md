@@ -100,6 +100,6 @@ Demo pro zájemce – účet pro každou roli (`lib/demo-account.ts`), heslo vž
 |---|---|---|
 | `demo-odesilatel` | odesílatel | schválená firma, 3 vypsané náklady, na jeden zájem dopravce s protinabídkou |
 | `demo-dopravce` | dopravce | schválená firma, 2 volné kamiony, zájem o 2 náklady ze seedu |
-| `demo` | provozovatel (admin) | administrace |
+| `demo` | provozovatel (admin) | administrace; měnit smí jen ukázková data (firmy demo účtů a seedu), skutečné účty jen čte (`lib/demo-guard.ts`) |
 
 Server (`app/api/auth`) demo jméno přeloží na e-mail `<jméno>@burza-kamionu-demo.cz` a společné heslo z env `DEMO_PASSWORD` (ve Vercelu typ sensitive). Když demo účet v Neon Auth ještě neexistuje, při prvním přihlášení ho sám založí; demo e-maily projdou kontrolou `ALLOWED_EMAILS` i webhookem. Roli demo účtu nastaví `lib/demo-data.ts` a změnit ji nejde.
