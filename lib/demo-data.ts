@@ -7,7 +7,8 @@ import { cities, companies, interests, loads, profiles, trucks } from "@/lib/sch
 // s vyplněnou (fiktivní, schválenou) firmou; odesílatel bez nákladů dostane 2 vlastní náklady
 // (na jeden už projevil zájem dopravce ze seedu), dopravce bez kamionů 2 volné kamiony.
 // Burza ostatních firem je sdílená ze seed.sql. Admin nic nedostává.
-// Demo účty (lib/demo-account.ts) mají pevnou roli: odesílatel, dopravce (navíc projevené zájmy
+// Demo účty (lib/demo-account.ts) mají pevnou roli a personalizovanou firmu: odesílatelka Eva Svobodová
+// (Svoboda Stavebniny s.r.o., náklad navíc), dopravce Jan Novák (Novák Trans s.r.o., navíc projevené zájmy
 // o náklady ze seedu) a provozovatel (admin).
 
 type Query = Pick<ReturnType<typeof db>, "select">;
@@ -41,17 +42,19 @@ export async function ensureDemoData(user: { id: string; name: string; email: st
 
     let company = await ownCompany(tx, user.id);
     if (!company) {
+      // Demo účet dostane svou personalizovanou firmu (lib/demo-accounts.mjs), ostatní ukázkovou.
+      const own = demo?.company;
       [company] = await tx
         .insert(companies)
         .values({
           userId: user.id,
           type,
-          name: type === "carrier" ? "Ukázková doprava s.r.o." : "Ukázkový sklad s.r.o.",
-          ico: "99999999",
-          contactName: user.name || "Ukázkový dispečer",
-          phone: "+420 600 000 099",
+          name: own?.name ?? (type === "carrier" ? "Ukázková doprava s.r.o." : "Ukázkový sklad s.r.o."),
+          ico: own?.ico ?? "99999999",
+          contactName: demo?.name ?? (user.name || "Ukázkový dispečer"),
+          phone: own?.phone ?? "+420 600 000 099",
           email: user.email,
-          city: "Praha",
+          city: own?.city ?? "Praha",
           fleetCount: type === "carrier" ? 3 : null,
           fleetTypes: type === "carrier" ? "2× plachta, 1× skříň" : "",
           verified: true,

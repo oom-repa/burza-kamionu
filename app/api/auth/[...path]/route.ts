@@ -26,7 +26,7 @@ export async function POST(request: Request, context: Context) {
 }
 
 /**
- * Přihlášení demo jménem (`demo1`…, alias `demo`) a heslem `demo` přepíše na demo účet (heslo z env DEMO_PASSWORD).
+ * Přihlášení demo jménem (`dopravce.novak`…, skryté aliasy `demo1`… a `demo`) a heslem `demo` přepíše na demo účet (heslo z env DEMO_PASSWORD).
  * Pojistka k zakládání při buildu (scripts/demo-accounts.mjs): když demo účet v Neon Auth chybí, rovnou ho
  * založí (registrace s přihlášením); kdyby Neon Auth vyžadoval ověření e-mailu, označí ho jako ověřený.
  */
@@ -41,7 +41,7 @@ async function signIn(request: Request, context: Context, path: string[]) {
   const send = (route: "sign-in" | "sign-up") => {
     const headers = new Headers(request.headers);
     headers.delete("content-length");
-    const extra = route === "sign-up" ? { name: `Demo ${account?.label ?? ""}`.trim() } : {};
+    const extra = route === "sign-up" ? { name: account?.name ?? "Demo" } : {};
     const demoRequest = new Request(request.url.replace(/sign-in\/email/, `${route}/email`), {
       method: "POST",
       headers,

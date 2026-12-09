@@ -45,7 +45,7 @@ try {
       console.log(`demo-accounts: ${account.login} existuje`);
       continue;
     }
-    const res = await post("sign-up/email", { email: account.email, password, name: `Demo ${account.label}` });
+    const res = await post("sign-up/email", { email: account.email, password, name: account.name });
     console.log(
       res.ok || (await exists(account.email))
         ? `demo-accounts: ${account.login} založen`

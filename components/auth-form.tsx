@@ -55,7 +55,7 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
       {mode === "sign-in" && (
         <div className="mt-2 flex flex-col gap-2 border-t border-slate-200 pt-3">
           <p className="text-sm text-slate-500">
-            Vyzkoušení bez registrace – jméno podle role, heslo pro všechny <strong>{DEMO_PASSWORD_INPUT}</strong>:
+            Vyzkoušení bez registrace – přihlašovací jméno podle role, heslo pro všechny <strong>{DEMO_PASSWORD_INPUT}</strong>:
           </p>
           {DEMO_ACCOUNTS.map((account) => (
             <button
@@ -65,9 +65,12 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
               onClick={() => send(account.login, DEMO_PASSWORD_INPUT)}
               className="btn flex flex-col items-start py-2 text-left"
             >
-              <span className="font-medium">Vyzkoušet jako {account.label}</span>
+              <span className="font-medium">
+                Vyzkoušet jako {account.title} – {account.login}
+              </span>
               <span className="text-xs text-slate-500">
-                {account.login} – {account.label} ({account.description})
+                {account.label}
+                {account.company ? `, ${account.company.name}` : ""} – {account.description}
               </span>
             </button>
           ))}

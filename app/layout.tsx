@@ -45,7 +45,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <span className="ml-auto flex gap-3 text-sm text-slate-300">
               {account ? (
                 <>
-                  {account.company && <Link href="/profil">{account.company.name}</Link>}
+                  {account.company ? (
+                    <Link href="/profil">{account.company.name}</Link>
+                  ) : (
+                    account.user.name && <span>{account.user.name}</span>
+                  )}
                   <SignOutButton />
                 </>
               ) : (

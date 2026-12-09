@@ -8,4 +8,5 @@ test("demo provozovatel smí měnit jen firmy demo účtů a seedu", () => {
   assert.equal(demoAdminMayChange([{ userId: "u2", email: "jan@firma.cz" }]), false);
   assert.equal(demoAdminMayChange([{ userId: "u1", email: "demo2@burza-kamionu-demo.invalid" }, { userId: "u2", email: "jan@firma.cz" }]), false);
   assert.equal(demoAdminMayChange([{ userId: "u3", email: null }]), false);
+  assert.equal(demoAdminMayChange([{ userId: "u4", email: "dopravce.novak@burza-kamionu-demo.invalid" }]), true);
 });

@@ -95,19 +95,19 @@ Projekt napojený na repo, framework **Next.js** (výslovně), region `fra1`, bu
 
 Registrace jen pro pozvané: e-maily nebo domény (`@firma.cz`) z env `ALLOWED_EMAILS` (čárkami, typ *plain*; prázdné = nikdo, přihlášení existujících účtů funguje dál). Kontrolu v `app/api/auth` jde obejít přímým voláním Neon Auth, proto ji skutečně vynucuje blokující webhook Neon Auth `user.before_create` na `https://<adresa appky>/api/neon-auth-webhook` (*Settings → Better Auth → Webhooks*).
 
-Demo pro zájemce – účet pro každou roli (`lib/demo-accounts.mjs`), heslo pro všechny `demo`; na přihlašovací stránce jsou jako tlačítka „Vyzkoušet jako …“:
+Demo pro zájemce – personalizovaný účet pro každou roli (`lib/demo-accounts.mjs`), heslo pro všechny `demo`; na přihlašovací stránce jsou jako tlačítka „Vyzkoušet jako …“ (např. „Dopravce Jan Novák – dopravce.novak“):
 
-| Jméno | Role | Data po přihlášení |
-|---|---|---|
-| `demo1` | dopravce | schválená firma, 2 volné kamiony, zájem o 2 náklady ze seedu |
-| `demo2` | odesílatel | schválená firma, 3 vypsané náklady, na jeden zájem dopravce s protinabídkou |
-| `demo3` | provozovatel (admin) | administrace; měnit smí jen ukázková data (firmy demo účtů a seedu), skutečné účty jen čte (`lib/demo-guard.ts`) |
+| Přihlašovací jméno | Role | Jméno v appce | Data po přihlášení |
+|---|---|---|---|
+| `dopravce.novak` | dopravce | Jan Novák, Novák Trans s.r.o. | schválená firma, 2 volné kamiony, zájem o 2 náklady ze seedu |
+| `odesilatel.svoboda` | odesílatel | Eva Svobodová, Svoboda Stavebniny s.r.o. | schválená firma, 3 vypsané náklady, na jeden zájem dopravce s protinabídkou |
+| `provozovatel` | provozovatel (admin) | Provozovatel burzy | administrace; měnit smí jen ukázková data (firmy demo účtů a seedu), skutečné účty jen čte (`lib/demo-guard.ts`) |
 
-Původní `demo` / `demo` dál funguje jako alias pro `demo3` (provozovatele).
+Skryté aliasy (na stránce se neukazují): `demo` / `demo` → provozovatel, `demo1` → `dopravce.novak`, `demo2` → `odesilatel.svoboda`, `demo3` → `provozovatel`. Původní účty `demoN` v databázi zůstávají a dál se berou jako demo účty (pevná role, ukázková data), přihlášení ale vede na nové účty.
 
 Jak to funguje – nic se nedělá ručně:
-- **Přihlášení:** server (`app/api/auth`) přeloží demo jméno na skrytý technický e-mail `demoN@burza-kamionu-demo.invalid` (uživatel ho nevidí ani nezadává) a heslo `demo` na společné heslo z env `DEMO_PASSWORD` (ve Vercelu typ sensitive, dostupné při buildu i za běhu).
+- **Přihlášení:** server (`app/api/auth`) přeloží demo jméno na skrytý technický e-mail `<jméno>@burza-kamionu-demo.invalid` (uživatel ho nevidí ani nezadává) a heslo `demo` na společné heslo z env `DEMO_PASSWORD` (ve Vercelu typ sensitive, dostupné při buildu i za běhu).
 - **Založení účtů při buildu:** `npm run vercel-build` po migracích nahraje idempotentní `seed.sql` a spustí `scripts/demo-accounts.mjs`. Ten chybějící demo účty založí přes registrační endpoint Neon Auth (`<NEON_AUTH_BASE_URL>/sign-up/email`, Origin = produkční adresa z trusted domains; heslo zahešuje Neon Auth), označí jejich e-mail jako ověřený (kdyby Neon Auth ověření vyžadoval) a v `profiles` nastaví jejich roli. Existující účty nechá být. Build nikdy neshodí, jen vypíše varování. Na Vercelu běží jen v produkčním buildu (jako migrace).
 - **Pojistka při prvním přihlášení:** když demo účet v Neon Auth chybí (např. build ho nezaložil), přihlášení ho rovnou založí a přihlásí; když čeká na ověření e-mailu, označí ho jako ověřený.
-- **Role a data:** role demo účtů je napevno v kódu (build ji zapíše do `profiles`, `lib/demo-data.ts` ji při každém načtení srovná, změnit ji nejde); ukázková data účtu doplní `lib/demo-data.ts` při prvním načtení. Demo e-maily projdou kontrolou `ALLOWED_EMAILS` i webhookem.
+- **Role a data:** role demo účtů je napevno v kódu (build ji zapíše do `profiles`, `lib/demo-data.ts` ji při každém načtení srovná, změnit ji nejde); personalizovanou firmu (název, kontaktní osoba) a ukázková data účtu doplní `lib/demo-data.ts` při prvním načtení. Demo e-maily projdou kontrolou `ALLOWED_EMAILS` i webhookem.
 - Ručně jde totéž spustit `npm run db:seed && npm run db:demo-accounts` (s proměnnými z `.env.local`).
