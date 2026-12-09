@@ -68,7 +68,8 @@ Po registraci si uživatel na `/profil` zvolí odesílatel / dopravce a vyplní 
 - `app/actions.ts` – všechny zápisy (server actions); oprávnění podle role a vlastníka se kontrolují tady (`lib/access.ts`) – „RLS“ ze zadání vynucená na serveru
 - `lib/queries.ts` – čtení, expirace starých nabídek (při načtení výpisů), statistiky důvěry
 - `migrations/NNN_*.sql` + `scripts/migrate.mjs` – migrace (na Vercelu při produkčním buildu); `002_cities.sql` – číselník ~220 měst se souřadnicemi
-- `seed.sql` – fiktivní demo data (3 odesílatelé, 3 dopravci, 12 nákladů, 5 kamionů, termíny relativně k dnešku)
+- `seed.sql` – fiktivní demo data (3 odesílatelé, 3 dopravci, 12 nákladů, 5 kamionů, termíny relativně k dnešku); nahrává se automaticky při buildu
+- `lib/demo-accounts.mjs` + `scripts/demo-accounts.mjs` – demo účty pro každou roli a jejich automatické založení při buildu
 - `lib/demo-data.ts` – po přihlášení doplní chybějící roli (odesílatel) a fiktivní schválenou firmu, odesílateli 2 vlastní náklady (jeden se zájmem dopravce), dopravci 2 kamiony; demo účtům srovná pevnou roli a přidá data navíc (viz Nasazení)
 - Přijetí zájmu je atomické: `UPDATE loads … WHERE status = 'open'` + unikátní index na přijatý zájem (max. 1 rezervace)
 
@@ -77,12 +78,12 @@ Po registraci si uživatel na `/profil` zvolí odesílatel / dopravce a vyplní 
 ```bash
 cp .env.example .env.local   # hodnoty z Neon konzole
 npm install
-npm run db:migrate && npm run db:seed
+npm run db:migrate && npm run db:seed && npm run db:demo-accounts
 npm run dev
 npm test && npm run lint && npm run build
 ```
 
-Docker: `docker build -t burza-kamionu . && docker run -p 3000:3000 --env-file .env.local burza-kamionu` (při startu proběhnou migrace).
+Docker: `docker build -t burza-kamionu . && docker run -p 3000:3000 --env-file .env.local burza-kamionu` (při startu proběhnou migrace, seed a založení demo účtů).
 
 ## Ověření na živé adrese
 
@@ -94,12 +95,19 @@ Projekt napojený na repo, framework **Next.js** (výslovně), region `fra1`, bu
 
 Registrace jen pro pozvané: e-maily nebo domény (`@firma.cz`) z env `ALLOWED_EMAILS` (čárkami, typ *plain*; prázdné = nikdo, přihlášení existujících účtů funguje dál). Kontrolu v `app/api/auth` jde obejít přímým voláním Neon Auth, proto ji skutečně vynucuje blokující webhook Neon Auth `user.before_create` na `https://<adresa appky>/api/neon-auth-webhook` (*Settings → Better Auth → Webhooks*).
 
-Demo pro zájemce – účet pro každou roli (`lib/demo-account.ts`), heslo vždy `demo`; na přihlašovací stránce jsou jako tlačítka „Vyzkoušet jako …“:
+Demo pro zájemce – účet pro každou roli (`lib/demo-accounts.mjs`), heslo pro všechny `demo`; na přihlašovací stránce jsou jako tlačítka „Vyzkoušet jako …“:
 
 | Jméno | Role | Data po přihlášení |
 |---|---|---|
-| `demo-odesilatel` | odesílatel | schválená firma, 3 vypsané náklady, na jeden zájem dopravce s protinabídkou |
-| `demo-dopravce` | dopravce | schválená firma, 2 volné kamiony, zájem o 2 náklady ze seedu |
-| `demo` | provozovatel (admin) | administrace; měnit smí jen ukázková data (firmy demo účtů a seedu), skutečné účty jen čte (`lib/demo-guard.ts`) |
+| `demo1` | dopravce | schválená firma, 2 volné kamiony, zájem o 2 náklady ze seedu |
+| `demo2` | odesílatel | schválená firma, 3 vypsané náklady, na jeden zájem dopravce s protinabídkou |
+| `demo3` | provozovatel (admin) | administrace; měnit smí jen ukázková data (firmy demo účtů a seedu), skutečné účty jen čte (`lib/demo-guard.ts`) |
 
-Server (`app/api/auth`) demo jméno přeloží na e-mail `<jméno>@burza-kamionu-demo.cz` a společné heslo z env `DEMO_PASSWORD` (ve Vercelu typ sensitive). Když demo účet v Neon Auth ještě neexistuje, při prvním přihlášení ho sám založí; demo e-maily projdou kontrolou `ALLOWED_EMAILS` i webhookem. Roli demo účtu nastaví `lib/demo-data.ts` a změnit ji nejde.
+Původní `demo` / `demo` dál funguje jako alias pro `demo3` (provozovatele).
+
+Jak to funguje – nic se nedělá ručně:
+- **Přihlášení:** server (`app/api/auth`) přeloží demo jméno na skrytý technický e-mail `demoN@burza-kamionu-demo.invalid` (uživatel ho nevidí ani nezadává) a heslo `demo` na společné heslo z env `DEMO_PASSWORD` (ve Vercelu typ sensitive, dostupné při buildu i za běhu).
+- **Založení účtů při buildu:** `npm run vercel-build` po migracích nahraje idempotentní `seed.sql` a spustí `scripts/demo-accounts.mjs`. Ten chybějící demo účty založí přes registrační endpoint Neon Auth (`<NEON_AUTH_BASE_URL>/sign-up/email`, Origin = produkční adresa z trusted domains; heslo zahešuje Neon Auth), označí jejich e-mail jako ověřený (kdyby Neon Auth ověření vyžadoval) a v `profiles` nastaví jejich roli. Existující účty nechá být. Build nikdy neshodí, jen vypíše varování. Na Vercelu běží jen v produkčním buildu (jako migrace).
+- **Pojistka při prvním přihlášení:** když demo účet v Neon Auth chybí (např. build ho nezaložil), přihlášení ho rovnou založí a přihlásí; když čeká na ověření e-mailu, označí ho jako ověřený.
+- **Role a data:** role demo účtů je napevno v kódu (build ji zapíše do `profiles`, `lib/demo-data.ts` ji při každém načtení srovná, změnit ji nejde); ukázková data účtu doplní `lib/demo-data.ts` při prvním načtení. Demo e-maily projdou kontrolou `ALLOWED_EMAILS` i webhookem.
+- Ručně jde totéž spustit `npm run db:seed && npm run db:demo-accounts` (s proměnnými z `.env.local`).

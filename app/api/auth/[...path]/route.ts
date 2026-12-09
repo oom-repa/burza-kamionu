@@ -1,6 +1,9 @@
 import { isEmailAllowed } from "@/lib/allowed-emails";
 import { auth } from "@/lib/auth";
 import { demoAccountByEmail, resolveDemoLogin } from "@/lib/demo-account";
+import { demoVerifiedSql } from "@/lib/demo-accounts.mjs";
+import { db } from "@/lib/db";
+import { sql } from "drizzle-orm";
 
 type Context = { params: Promise<{ path: string[] }> };
 
@@ -23,9 +26,9 @@ export async function POST(request: Request, context: Context) {
 }
 
 /**
- * Přihlášení demo jménem a heslem `demo` přepíše na demo účet (heslo z env DEMO_PASSWORD).
- * Když demo účet v Neon Auth ještě neexistuje, rovnou ho založí (registrace s přihlášením),
- * takže nové demo role fungují bez ruční registrace.
+ * Přihlášení demo jménem (`demo1`…, alias `demo`) a heslem `demo` přepíše na demo účet (heslo z env DEMO_PASSWORD).
+ * Pojistka k zakládání při buildu (scripts/demo-accounts.mjs): když demo účet v Neon Auth chybí, rovnou ho
+ * založí (registrace s přihlášením); kdyby Neon Auth vyžadoval ověření e-mailu, označí ho jako ověřený.
  */
 async function signIn(request: Request, context: Context, path: string[]) {
   const body = await request.clone().json().catch(() => null);
@@ -34,20 +37,39 @@ async function signIn(request: Request, context: Context, path: string[]) {
   const resolved = resolveDemoLogin(email, String(body.password ?? ""), process.env.DEMO_PASSWORD);
   if (resolved.email === email) return auth().handler().POST(request, context);
 
-  const demoRequest = (route: string, extra: object) => {
+  const account = demoAccountByEmail(resolved.email);
+  const send = (route: "sign-in" | "sign-up") => {
     const headers = new Headers(request.headers);
     headers.delete("content-length");
-    const url = request.url.replace(/sign-in\/email/, route);
-    return new Request(url, { method: "POST", headers, body: JSON.stringify({ ...body, ...resolved, ...extra }) });
-  };
-  const response = await auth().handler().POST(demoRequest("sign-in/email", {}), context);
-  if (response.status !== 401) return response;
-
-  const account = demoAccountByEmail(resolved.email);
-  const signUpPath = [...path.slice(0, -2), "sign-up", "email"];
-  return auth()
-    .handler()
-    .POST(demoRequest("sign-up/email", { name: `Demo ${account?.label ?? ""}`.trim() }), {
-      params: Promise.resolve({ path: signUpPath }),
+    const extra = route === "sign-up" ? { name: `Demo ${account?.label ?? ""}`.trim() } : {};
+    const demoRequest = new Request(request.url.replace(/sign-in\/email/, `${route}/email`), {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ ...body, ...resolved, ...extra }),
     });
+    return auth()
+      .handler()
+      .POST(demoRequest, { params: Promise.resolve({ path: [...path.slice(0, -2), route, "email"] }) });
+  };
+
+  const response = await send("sign-in");
+  if (response.ok) return response;
+  if (response.status === 401) {
+    const created = await send("sign-up");
+    await markDemoVerified();
+    if (created.ok && created.headers.has("set-cookie")) return created;
+  } else if (response.status === 403) {
+    await markDemoVerified(); // účet existuje, ale čeká na ověření e-mailu
+  } else {
+    return response;
+  }
+  return send("sign-in");
+}
+
+async function markDemoVerified() {
+  try {
+    await db().execute(sql.raw(demoVerifiedSql()));
+  } catch (error) {
+    console.error("demo účty: označení e-mailu jako ověřeného selhalo", error);
+  }
 }

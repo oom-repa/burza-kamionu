@@ -43,7 +43,7 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
         type={mode === "sign-up" ? "email" : "text"}
         inputMode="email"
         autoComplete="username"
-        placeholder="E-mail"
+        placeholder={mode === "sign-up" ? "E-mail" : "E-mail nebo demo jméno"}
         required
         className="input"
       />
@@ -54,7 +54,9 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
       </button>
       {mode === "sign-in" && (
         <div className="mt-2 flex flex-col gap-2 border-t border-slate-200 pt-3">
-          <p className="text-sm text-slate-500">Vyzkoušení bez registrace (heslo vždy {DEMO_PASSWORD_INPUT}):</p>
+          <p className="text-sm text-slate-500">
+            Vyzkoušení bez registrace – jméno podle role, heslo pro všechny <strong>{DEMO_PASSWORD_INPUT}</strong>:
+          </p>
           {DEMO_ACCOUNTS.map((account) => (
             <button
               key={account.login}
@@ -65,7 +67,7 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
             >
               <span className="font-medium">Vyzkoušet jako {account.label}</span>
               <span className="text-xs text-slate-500">
-                jméno {account.login} – {account.description}
+                {account.login} – {account.label} ({account.description})
               </span>
             </button>
           ))}

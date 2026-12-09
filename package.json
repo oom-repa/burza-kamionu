@@ -5,12 +5,13 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "vercel-build": "node scripts/migrate.mjs && next build",
+    "vercel-build": "node scripts/migrate.mjs && node scripts/seed.mjs && node scripts/demo-accounts.mjs && next build",
     "start": "next start",
     "lint": "eslint",
     "test": "node --test tests/*.test.ts",
     "db:migrate": "node scripts/migrate.mjs",
     "db:seed": "node scripts/seed.mjs",
+    "db:demo-accounts": "node scripts/demo-accounts.mjs",
     "db:make-admin": "node scripts/make-admin.mjs"
   },
   "dependencies": {
