@@ -69,7 +69,7 @@ Po registraci si uživatel na `/profil` zvolí odesílatel / dopravce a vyplní 
 - `lib/queries.ts` – čtení, expirace starých nabídek (při načtení výpisů), statistiky důvěry
 - `migrations/NNN_*.sql` + `scripts/migrate.mjs` – migrace (na Vercelu při produkčním buildu); `002_cities.sql` – číselník ~220 měst se souřadnicemi
 - `seed.sql` – fiktivní demo data (3 odesílatelé, 3 dopravci, 12 nákladů, 5 kamionů, termíny relativně k dnešku)
-- `lib/demo-data.ts` – po přihlášení doplní chybějící roli (odesílatel) a fiktivní schválenou firmu, odesílateli 2 vlastní náklady (jeden se zájmem dopravce), dopravci 2 kamiony
+- `lib/demo-data.ts` – po přihlášení doplní chybějící roli (odesílatel) a fiktivní schválenou firmu, odesílateli 2 vlastní náklady (jeden se zájmem dopravce), dopravci 2 kamiony; demo účtům srovná pevnou roli a přidá data navíc (viz Nasazení)
 - Přijetí zájmu je atomické: `UPDATE loads … WHERE status = 'open'` + unikátní index na přijatý zájem (max. 1 rezervace)
 
 ## Spuštění
@@ -94,4 +94,12 @@ Projekt napojený na repo, framework **Next.js** (výslovně), region `fra1`, bu
 
 Registrace jen pro pozvané: e-maily nebo domény (`@firma.cz`) z env `ALLOWED_EMAILS` (čárkami, typ *plain*; prázdné = nikdo, přihlášení existujících účtů funguje dál). Kontrolu v `app/api/auth` jde obejít přímým voláním Neon Auth, proto ji skutečně vynucuje blokující webhook Neon Auth `user.before_create` na `https://<adresa appky>/api/neon-auth-webhook` (*Settings → Better Auth → Webhooks*).
 
-Demo pro zájemce: přihlášení jménem `demo` a heslem `demo` server přeloží na demo účet `demo@burza-kamionu-demo.cz` (`lib/demo-account.ts`); jeho heslo je jen v env `DEMO_PASSWORD` (ve Vercelu typ sensitive).
+Demo pro zájemce – účet pro každou roli (`lib/demo-account.ts`), heslo vždy `demo`; na přihlašovací stránce jsou jako tlačítka „Vyzkoušet jako …“:
+
+| Jméno | Role | Data po přihlášení |
+|---|---|---|
+| `demo-odesilatel` | odesílatel | schválená firma, 3 vypsané náklady, na jeden zájem dopravce s protinabídkou |
+| `demo-dopravce` | dopravce | schválená firma, 2 volné kamiony, zájem o 2 náklady ze seedu |
+| `demo` | provozovatel (admin) | administrace |
+
+Server (`app/api/auth`) demo jméno přeloží na e-mail `<jméno>@burza-kamionu-demo.cz` a společné heslo z env `DEMO_PASSWORD` (ve Vercelu typ sensitive). Když demo účet v Neon Auth ještě neexistuje, při prvním přihlášení ho sám založí; demo e-maily projdou kontrolou `ALLOWED_EMAILS` i webhookem. Roli demo účtu nastaví `lib/demo-data.ts` a změnit ji nejde.

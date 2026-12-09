@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { getCompany, getProfile, requireAdmin, requireCompany, requireVerified } from "@/lib/access";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { demoAccountByEmail } from "@/lib/demo-account";
 import type { TrailerType } from "@/lib/freight";
 import { allCities, findCity, getLoad } from "@/lib/queries";
 import { companies, interests, loads, profiles, reviews, trucks } from "@/lib/schema";
@@ -24,7 +25,10 @@ async function cityId(name: string) {
 export async function saveCompany(form: FormData) {
   const user = await requireUser();
   const existing = await getCompany(user.id);
-  const type = existing?.type ?? (text(form, "type") === "carrier" ? "carrier" : "shipper");
+  // Demo účty mají pevnou roli (lib/demo-account.ts), formulář ji nezmění.
+  const demoRole = demoAccountByEmail(user.email)?.role;
+  if (demoRole === "admin") throw new Error("Demo provozovatel nemá firemní profil");
+  const type = existing?.type ?? demoRole ?? (text(form, "type") === "carrier" ? "carrier" : "shipper");
   if (!(await getProfile(user.id))) await db().insert(profiles).values({ userId: user.id, role: type, email: user.email });
 
   const values = {
