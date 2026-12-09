@@ -127,16 +127,20 @@ async function createIssue(row: Omit<typeof feedback.$inferInsert, "kind"> & { k
     ...(row.lastError ? ["", "Poslední chyba z konzole:", "```", row.lastError, "```"] : []),
   ].join("\n");
 
-  const res = await fetch(`https://api.github.com/repos/${repo}/issues`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      Accept: "application/vnd.github+json",
-      "X-GitHub-Api-Version": "2022-11-28",
-      "User-Agent": APP_NAME,
-    },
-    body: JSON.stringify({ title: `[${APP_NAME}] ${thumbs}${kind} (${role}): ${summary}`, body, labels: [APP_NAME] }),
-  });
+  const post = (labels: string[]) =>
+    fetch(`https://api.github.com/repos/${repo}/issues`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": APP_NAME,
+      },
+      body: JSON.stringify({ title: `[${APP_NAME}] ${thumbs}${kind} (${role}): ${summary}`, body, labels }),
+    });
+  let res = await post([APP_NAME]);
+  // Štítek může chybět a token ho nemusí smět založit – pak issue bez štítku (appka je i v názvu).
+  if (res.status === 422 || res.status === 403) res = await post([]);
   if (!res.ok) throw new Error(`GitHub ${res.status}: ${await res.text()}`);
   return ((await res.json()) as { html_url: string }).html_url;
 }
