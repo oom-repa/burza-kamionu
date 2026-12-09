@@ -74,19 +74,19 @@ try {
     await s.fill('input[name=weightT]', "12");
     await s.fill('input[name=price]', "20000");
     await s.click("button:has-text('Zveřejnit')");
-    await s.waitForURL(/\/naklady$/);
+    await s.waitForURL(/\/naklady(\?novy=1)?$/);
     if (!(await s.content()).includes(`E2E zboží ${TAG}`)) throw new Error("náklad není v mých nákladech");
     ok("náklad Praha→Mnichov vypsán");
 
     // dopravce najde filtrem Kladno + 40 km, vidí Kč/km
     const c = await signIn(C);
-    await c.goto(`${BASE}/burza?od=Kladno&odR=40&kam=Mnichov&kamR=50&navs=plachta&razeni=kckm`, { waitUntil: "networkidle" });
+    await c.goto(`${BASE}/burza?odkud=Kladno&odR=40&kam=Mnichov&kamR=50&navs=plachta&razeni=kckm`, { waitUntil: "networkidle" });
     const row = c.locator("tr", { hasText: `E2E zboží ${TAG}` });
     await row.waitFor();
     const cells = await row.locator("td").allInnerTexts();
     console.log("řádek:", cells.join(" | "));
     ok(`dopravce našel náklad filtrem s rádiem; Kč/km = ${cells[9]}`);
-    await c.goto(`${BASE}/burza?od=Brno&odR=40`, { waitUntil: "networkidle" });
+    await c.goto(`${BASE}/burza?odkud=Brno&odR=40`, { waitUntil: "networkidle" });
     if ((await c.content()).includes(`E2E zboží ${TAG}`)) throw new Error("filtr Brno by ho neměl ukázat");
     ok("filtr Brno 40 km náklad nevrací");
 
@@ -106,7 +106,7 @@ try {
     ok("návrhy k volnému kamionu ukazují náklad po trase");
 
     // 2. zájem s protinabídkou
-    await c.goto(`${BASE}/burza?od=Praha&odR=10&kam=Mnichov`, { waitUntil: "networkidle" });
+    await c.goto(`${BASE}/burza?odkud=Praha&odR=10&kam=Mnichov`, { waitUntil: "networkidle" });
     await c.locator("tr", { hasText: `E2E zboží ${TAG}` }).locator("a").first().click();
     await c.waitForURL(/\/naklad\//);
     const loadUrl = c.url();

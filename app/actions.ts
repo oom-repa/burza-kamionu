@@ -65,7 +65,7 @@ export async function createLoad(form: FormData) {
       note: text(form, "note"),
       status: "open",
     });
-  redirect("/naklady");
+  redirect("/naklady?novy=1"); // ?novy=1 → otázka „Co ve formuláři chybí?“
 }
 
 /** Přijetí zájmu: náklad open → reserved (max. 1 rezervace), ostatní zájmy se odmítnou, kontakty se odkryjí. */
@@ -86,6 +86,7 @@ export async function acceptInterest(interestId: string) {
       .where(and(eq(interests.loadId, interest.loadId), ne(interests.id, interestId), eq(interests.status, "pending")));
   });
   revalidatePath(`/naklad/${interest.loadId}`);
+  redirect(`/naklad/${interest.loadId}?prijato=1`); // → otázka „Domluvili byste to takhle i naostro?“
 }
 
 export async function rejectInterest(interestId: string) {
