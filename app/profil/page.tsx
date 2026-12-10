@@ -2,6 +2,7 @@ import Link from "next/link";
 import { saveCompany } from "@/app/actions";
 import { currentAccount } from "@/lib/access";
 import { requireUser } from "@/lib/auth";
+import { demoAccountByEmail } from "@/lib/demo-account";
 
 // Po registraci si uživatel zvolí, zda je odesílatel, nebo dopravce, a vyplní firmu; tady ji pak i upravuje.
 export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ typ?: string }> }) {
@@ -10,7 +11,9 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   if (account?.profile?.role === "admin") return <p>Admin nemá firemní profil.</p>;
 
   const company = account?.company;
-  const type = company?.type ?? (await searchParams).typ;
+  // Demo účet má pevnou roli, volba „Kdo jste?“ se mu nenabízí.
+  const demo = demoAccountByEmail(user.email);
+  const type = company?.type ?? (demo && demo.role !== "admin" ? demo.role : (await searchParams).typ);
 
   if (type !== "shipper" && type !== "carrier") {
     return (
@@ -36,6 +39,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
         <p className="note">Firma čeká na schválení provozovatelem burzy. Do té doby můžete jen prohlížet.</p>
       )}
       {company?.verified && <p className="rounded bg-green-50 p-2 text-sm text-green-800">Firma je ověřená ✓</p>}
+      {demo && <p className="note">Demo účet – role ({demo.label}) je pevná, ostatní údaje firmy upravit jdou.</p>}
       <label className="label">
         Název firmy
         <input name="name" required defaultValue={company?.name} className="input" />

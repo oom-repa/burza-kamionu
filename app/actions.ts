@@ -3,9 +3,10 @@
 import { and, eq, ne } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { getCompany, getProfile, requireAdmin, requireCompany, requireVerified } from "@/lib/access";
+import { getCompany, getProfile, requireAdminFor, requireCompany, requireVerified } from "@/lib/access";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { demoAccountByEmail } from "@/lib/demo-account";
 import type { TrailerType } from "@/lib/freight";
 import { allCities, findCity, getLoad } from "@/lib/queries";
 import { companies, interests, loads, profiles, reviews, trucks } from "@/lib/schema";
@@ -24,7 +25,10 @@ async function cityId(name: string) {
 export async function saveCompany(form: FormData) {
   const user = await requireUser();
   const existing = await getCompany(user.id);
-  const type = existing?.type ?? (text(form, "type") === "carrier" ? "carrier" : "shipper");
+  // Demo účty mají pevnou roli (lib/demo-account.ts), formulář ji nezmění.
+  const demoRole = demoAccountByEmail(user.email)?.role;
+  if (demoRole === "admin") throw new Error("Demo provozovatel nemá firemní profil");
+  const type = existing?.type ?? demoRole ?? (text(form, "type") === "carrier" ? "carrier" : "shipper");
   if (!(await getProfile(user.id))) await db().insert(profiles).values({ userId: user.id, role: type, email: user.email });
 
   const values = {
@@ -171,14 +175,17 @@ export async function addReview(loadId: string, form: FormData) {
 // --- Admin ---
 
 export async function verifyCompany(companyId: string) {
-  await requireAdmin();
+  await requireAdminFor([companyId]);
   await db().update(companies).set({ verified: true }).where(eq(companies.id, companyId));
   revalidatePath("/admin");
 }
 
 /** Ruční řešení sporu: zrušení rezervace, náklad se vrací na burzu. */
 export async function cancelReservation(loadId: string) {
-  await requireAdmin();
+  // Zrušení se týká odesílatele i dopravců se zájmem o náklad.
+  const [load] = await db().select({ shipperId: loads.shipperId }).from(loads).where(eq(loads.id, loadId));
+  const carriers = await db().select({ id: interests.carrierId }).from(interests).where(eq(interests.loadId, loadId));
+  await requireAdminFor([...(load ? [load.shipperId] : []), ...carriers.map((c) => c.id)]);
   await db().transaction(async (tx) => {
     await tx.update(loads).set({ status: "open" }).where(and(eq(loads.id, loadId), eq(loads.status, "reserved")));
     await tx

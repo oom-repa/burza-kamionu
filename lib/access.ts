@@ -1,7 +1,9 @@
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { currentUser, requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { demoAccountByEmail } from "@/lib/demo-account";
+import { demoAdminMayChange } from "@/lib/demo-guard";
 import { companies, profiles } from "@/lib/schema";
 
 // Oprávnění (v zadání „RLS“) se hlídají tady a v app/actions.ts:
@@ -47,5 +49,20 @@ export async function isAdmin(userId: string) {
 export async function requireAdmin() {
   const user = await requireUser();
   if (!(await isAdmin(user.id))) throw new Error("Jen pro admina");
+  return user;
+}
+
+/** Admin smí měnit firmy `companyIds`; demo provozovatel jen ukázková data (lib/demo-guard.ts). */
+export async function requireAdminFor(companyIds: string[]) {
+  const user = await requireAdmin();
+  if (!demoAccountByEmail(user.email)) return user;
+  const owners = companyIds.length
+    ? await db()
+        .select({ userId: companies.userId, email: profiles.email })
+        .from(companies)
+        .leftJoin(profiles, eq(profiles.userId, companies.userId))
+        .where(inArray(companies.id, companyIds))
+    : [];
+  if (!demoAdminMayChange(owners)) throw new Error("Demo provozovatel nemůže měnit skutečné účty a jejich data");
   return user;
 }
