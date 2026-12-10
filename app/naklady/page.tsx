@@ -1,10 +1,12 @@
 import Link from "next/link";
+import { FeedbackQuestion } from "@/components/feedback";
 import { KM_NOTE, LoadTable } from "@/components/load-table";
 import { requireCompany } from "@/lib/access";
 import { citiesById, expireOld, interestCounts, routeOf, shipperLoads } from "@/lib/queries";
 
 /** Odesílatel: všechny jeho náklady (historie) se stavem a počtem nových zájmů. */
-export default async function MyLoadsPage() {
+export default async function MyLoadsPage({ searchParams }: { searchParams: Promise<{ novy?: string }> }) {
+  const { novy } = await searchParams;
   const shipper = await requireCompany("shipper");
   await expireOld();
   const [rows, cityMap] = await Promise.all([shipperLoads(shipper.id), citiesById()]);
@@ -20,6 +22,7 @@ export default async function MyLoadsPage() {
           </Link>
         )}
       </div>
+      {novy && <FeedbackQuestion id="naklad-formular" question="Náklad je vypsaný. Co ve formuláři chybí?" />}
       {!shipper.verified && <p className="note">Firma čeká na schválení provozovatelem. Pak můžete vypisovat náklady.</p>}
       <LoadTable
         showStatus

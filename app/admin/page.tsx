@@ -5,14 +5,15 @@ import { KM_NOTE, LoadTable } from "@/components/load-table";
 import { CompanyBadge } from "@/components/ui";
 import { requireAdmin } from "@/lib/access";
 import { db } from "@/lib/db";
+import { formatDate } from "@/lib/freight";
 import { citiesById, companyStats, expireOld, routeOf } from "@/lib/queries";
-import { companies, loads } from "@/lib/schema";
+import { companies, loads, routeRequests } from "@/lib/schema";
 
 /** Provozovatel: schvalování firem, přehled aktivity, ruční řešení sporů (zrušení rezervace). */
 export default async function AdminPage() {
   await requireAdmin();
   await expireOld();
-  const [allCompanies, recentLoads, cityMap, stats, counts] = await Promise.all([
+  const [allCompanies, recentLoads, cityMap, stats, counts, requests] = await Promise.all([
     db().select().from(companies).orderBy(companies.verified, desc(companies.createdAt)),
     db().select().from(loads).orderBy(desc(loads.createdAt)).limit(30),
     citiesById(),
@@ -24,7 +25,9 @@ export default async function AdminPage() {
       UNION ALL SELECT 'Dokončené přepravy', count(*) FROM loads WHERE status = 'done'
       UNION ALL SELECT 'Expirované náklady', count(*) FROM loads WHERE status = 'expired'
       UNION ALL SELECT 'Volné kamiony', count(*) FROM trucks WHERE status = 'active'
-      UNION ALL SELECT 'Zájmy za 7 dní', count(*) FROM interests WHERE created_at > now() - interval '7 days'`),
+      UNION ALL SELECT 'Zájmy za 7 dní', count(*) FROM interests WHERE created_at > now() - interval '7 days'
+      UNION ALL SELECT 'Poptávky po trase za 7 dní', count(*) FROM route_requests WHERE created_at > now() - interval '7 days'`),
+    db().select().from(routeRequests).orderBy(desc(routeRequests.createdAt)).limit(20),
   ]);
   const names = new Map(allCompanies.map((c) => [c.id, c.name]));
 
@@ -103,6 +106,40 @@ export default async function AdminPage() {
         stats={stats}
       />
       {KM_NOTE}
+
+      <h2 className="h2">Poptávky po trase (prázdné hledání)</h2>
+      {requests.length === 0 ? (
+        <p className="text-sm text-slate-500">Zatím žádné.</p>
+      ) : (
+        <div className="overflow-x-auto rounded border border-slate-200">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Kdy</th>
+                <th>Firma</th>
+                <th>Trasa</th>
+                <th>Termín</th>
+                <th>Upřesnění</th>
+              </tr>
+            </thead>
+            <tbody>
+              {requests.map((r) => (
+                <tr key={r.id}>
+                  <td className="whitespace-nowrap">{r.createdAt.toLocaleDateString("cs-CZ")}</td>
+                  <td>{(r.companyId && names.get(r.companyId)) || "–"}</td>
+                  <td>
+                    {r.fromCity || "?"}
+                    {r.fromRadius ? ` (+${r.fromRadius} km)` : ""} → {r.toCity || "?"}
+                    {r.toRadius ? ` (+${r.toRadius} km)` : ""}
+                  </td>
+                  <td>{r.date ? formatDate(r.date) : "–"}</td>
+                  <td>{r.note}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }

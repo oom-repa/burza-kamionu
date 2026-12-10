@@ -62,6 +62,14 @@ Odesílatelé nákladů a dopravci, hlavně dispečeři u počítače. Provozova
 
 Po registraci si uživatel na `/profil` zvolí odesílatel / dopravce a vyplní firmu. Admina nastaví `npm run db:make-admin -- <email>` (uživatel se nejdřív zaregistruje).
 
+## Zpětná vazba
+
+- Tlačítko **Zpětná vazba** vpravo dole na každé stránce (i bez přihlášení): typ Chyba / Nápad / Dojem, text s diktováním (Web Speech API), nepovinné „Kdo jste“ (demo účet je sdílený). Automaticky se přiloží adresa stránky, verze (commit), účet a role, prohlížeč, velikost okna a poslední chyba z konzole.
+- Otázky ve správnou chvíli (palec + nepovinná věta, nejvýš jednou za návštěvu, jdou zavřít): odesílatel po vypsání nákladu „Co ve formuláři chybí?“, po přijetí zájmu „Domluvili byste to takhle i naostro?“.
+- Prázdný výsledek na `/burza` → „Jakou trasu a termín hledáte?“ a uložení jako **poptávka po trase** (tabulka `route_requests`, seznam pod burzou a v administraci).
+- Odkaz pro konkrétního člověka: `?od=jmeno` se uloží do cookie a přidá ke všemu, co pošle. Proto filtr burzy používá parametr `odkud`, ne `od`.
+- Ukládá se do tabulky `feedback` (`migrations/003_feedback.sql`) a s env `FEEDBACK_GITHUB_TOKEN` zároveň jako issue do soukromého repa `FEEDBACK_GITHUB_REPO` (výchozí `oom-repa/zpetna-vazba`) se štítkem `burza-kamionu`. Token zná jen server (`lib/feedback.ts`, `app/api/feedback`).
+
 ## Struktura
 
 - `lib/freight.ts` – čistá logika: číselníky, vzdálenost (haversine × 1,3), Kč/km, filtry, návrhy po trase (testy v `tests/`)

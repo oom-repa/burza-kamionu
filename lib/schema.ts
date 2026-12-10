@@ -89,7 +89,43 @@ export const reviews = pgTable("reviews", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+export const feedback = pgTable("feedback", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  kind: text("kind").$type<"bug" | "idea" | "impression" | "answer" | "route_request">().notNull(),
+  message: text("message").notNull(),
+  question: text("question"),
+  thumbsUp: boolean("thumbs_up"),
+  who: text("who"),
+  ref: text("ref"),
+  pageUrl: text("page_url"),
+  appVersion: text("app_version"),
+  userId: text("user_id"),
+  userEmail: text("user_email"),
+  role: text("role"),
+  userAgent: text("user_agent"),
+  viewport: text("viewport"),
+  lastError: text("last_error"),
+  githubIssueUrl: text("github_issue_url"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const routeRequests = pgTable("route_requests", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: text("user_id").notNull(),
+  companyId: uuid("company_id"),
+  role: text("role"),
+  fromCity: text("from_city").notNull(),
+  fromRadius: integer("from_radius"),
+  toCity: text("to_city").notNull(),
+  toRadius: integer("to_radius"),
+  date: date("date"),
+  trailerType: text("trailer_type"),
+  note: text("note").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export type City = typeof cities.$inferSelect;
 export type Company = typeof companies.$inferSelect;
 export type Load = typeof loads.$inferSelect;
 export type Truck = typeof trucks.$inferSelect;
+export type RouteRequest = typeof routeRequests.$inferSelect;

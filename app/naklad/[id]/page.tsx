@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { acceptInterest, addReview, cancelReservation, expressInterest, markDone, rejectInterest } from "@/app/actions";
+import { FeedbackQuestion } from "@/components/feedback";
 import { CompanyBadge, Contact, StatusBadge } from "@/components/ui";
 import { getCompany, isAdmin } from "@/lib/access";
 import { requireUser } from "@/lib/auth";
@@ -7,9 +8,16 @@ import { TRAILER_TYPES, formatDate, formatKc } from "@/lib/freight";
 import { citiesById, companyStats, expireOld, getLoad, loadInterests, loadReviews, routeOf } from "@/lib/queries";
 
 /** Detail nákladu. Kontakty se odkryjí až po přijetí zájmu, a jen oběma stranám (a adminovi). */
-export default async function LoadPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function LoadPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ prijato?: string }>;
+}) {
   const user = await requireUser();
   const { id } = await params;
+  const { prijato } = await searchParams;
   await expireOld();
   const row = await getLoad(id);
   if (!row) notFound();
@@ -75,6 +83,10 @@ export default async function LoadPage({ params }: { params: Promise<{ id: strin
             <p className="mt-1 text-sm">Dohodnutá protinabídka: {formatKc(accepted.interest.priceCounter)}</p>
           )}
         </div>
+      )}
+
+      {prijato && isOwner && load.status === "reserved" && (
+        <FeedbackQuestion id="prijeti-zajmu" question="Domluvili byste to takhle i naostro?" />
       )}
 
       {isOwner && load.status === "reserved" && (

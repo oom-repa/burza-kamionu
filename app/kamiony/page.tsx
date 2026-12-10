@@ -6,7 +6,7 @@ import { requireUser } from "@/lib/auth";
 import { TRAILER_TYPES, matchesTruckFilter } from "@/lib/freight";
 import { activeTrucks, allCities, companyStats, expireOld, findCity, routeOf } from "@/lib/queries";
 
-type Params = { od?: string; odR?: string; kam?: string; kamR?: string; datum?: string; navs?: string };
+type Params = { odkud?: string; odR?: string; kam?: string; kamR?: string; datum?: string; navs?: string };
 
 /** Odesílatel prohlíží volné kamiony (symetricky k burze nákladů). */
 export default async function TrucksPage({ searchParams }: { searchParams: Promise<Params> }) {
@@ -16,7 +16,7 @@ export default async function TrucksPage({ searchParams }: { searchParams: Promi
   const [rows, cityList, stats] = await Promise.all([activeTrucks(), allCities(), companyStats()]);
   const cityMap = new Map(cityList.map((c) => [c.id, c]));
   const filter = {
-    from: findCity(cityList, p.od),
+    from: findCity(cityList, p.odkud),
     fromRadius: Number(p.odR) || 50,
     to: findCity(cityList, p.kam),
     toRadius: Number(p.kamR) || 100,
@@ -35,7 +35,7 @@ export default async function TrucksPage({ searchParams }: { searchParams: Promi
         <CityDatalist />
         <label className="label col-span-2">
           Odkud
-          <input name="od" list="cities" defaultValue={p.od} className="input" />
+          <input name="odkud" list="cities" defaultValue={p.odkud} className="input" />
         </label>
         <label className="label">
           rádius km

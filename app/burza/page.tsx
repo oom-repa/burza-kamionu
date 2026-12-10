@@ -1,20 +1,29 @@
+import { desc, eq } from "drizzle-orm";
 import Link from "next/link";
+import { RouteRequestForm } from "@/components/feedback";
 import { KM_NOTE, LoadTable } from "@/components/load-table";
 import { CityDatalist } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
-import { TRAILER_TYPES, matchesLoadFilter, sortLoads } from "@/lib/freight";
+import { db } from "@/lib/db";
+import { TRAILER_TYPES, formatDate, matchesLoadFilter, sortLoads } from "@/lib/freight";
 import { allCities, companyStats, expireOld, findCity, openLoads, routeOf } from "@/lib/queries";
+import { routeRequests } from "@/lib/schema";
 
-type Params = { od?: string; odR?: string; kam?: string; kamR?: string; datum?: string; navs?: string; minCena?: string; razeni?: string };
+type Params = { odkud?: string; odR?: string; kam?: string; kamR?: string; datum?: string; navs?: string; minCena?: string; razeni?: string };
 
 /** Jádro burzy: dopravce filtruje otevřené náklady podle trasy s rádiem, termínu, návěsu a ceny. */
 export default async function LoadBoardPage({ searchParams }: { searchParams: Promise<Params> }) {
-  await requireUser();
+  const user = await requireUser();
   await expireOld();
   const p = await searchParams;
-  const [rows, cityList, stats] = await Promise.all([openLoads(), allCities(), companyStats()]);
+  const [rows, cityList, stats, myRequests] = await Promise.all([
+    openLoads(),
+    allCities(),
+    companyStats(),
+    db().select().from(routeRequests).where(eq(routeRequests.userId, user.id)).orderBy(desc(routeRequests.createdAt)).limit(10),
+  ]);
   const cityMap = new Map(cityList.map((c) => [c.id, c]));
-  const from = findCity(cityList, p.od);
+  const from = findCity(cityList, p.odkud);
   const to = findCity(cityList, p.kam);
   const filter = {
     from,
@@ -38,7 +47,7 @@ export default async function LoadBoardPage({ searchParams }: { searchParams: Pr
         <CityDatalist />
         <label className="label col-span-2">
           Odkud
-          <input name="od" list="cities" defaultValue={p.od} className="input" />
+          <input name="odkud" list="cities" defaultValue={p.odkud} className="input" />
         </label>
         <label className="label">
           rádius km
@@ -85,13 +94,44 @@ export default async function LoadBoardPage({ searchParams }: { searchParams: Pr
           </Link>
           <span className="text-xs text-slate-500">
             {sorted.length} z {rows.length} otevřených nákladů
-            {p.od && !from && ` · město „${p.od}“ neznáme`}
+            {p.odkud && !from && ` · město „${p.odkud}“ neznáme`}
             {p.kam && !to && ` · město „${p.kam}“ neznáme`}
           </span>
         </div>
       </form>
+      {sorted.length === 0 && (
+        <RouteRequestForm
+          route={{
+            fromCity: from?.name ?? p.odkud ?? "",
+            fromRadius: filter.fromRadius,
+            toCity: to?.name ?? p.kam ?? "",
+            toRadius: filter.toRadius,
+            date: p.datum ?? "",
+            trailerType: p.navs ?? "",
+          }}
+        />
+      )}
       <LoadTable rows={sorted} stats={stats} />
       {KM_NOTE}
+      {myRequests.length > 0 && (
+        <>
+          <h2 className="h2">Moje poptávky po trase</h2>
+          <ul className="text-sm">
+            {myRequests.map((r) => (
+              <li key={r.id}>
+                <Link
+                  href={`/burza?${new URLSearchParams({ odkud: r.fromCity, odR: String(r.fromRadius ?? 50), kam: r.toCity, kamR: String(r.toRadius ?? 100), ...(r.date ? { datum: r.date } : {}), ...(r.trailerType ? { navs: r.trailerType } : {}) })}`}
+                  className="text-blue-700 hover:underline"
+                >
+                  {r.fromCity || "kamkoli"} → {r.toCity || "kamkoli"}
+                </Link>
+                {r.date && ` · ${formatDate(r.date)}`}
+                {r.note && <span className="text-slate-500"> · {r.note}</span>}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </div>
   );
 }
