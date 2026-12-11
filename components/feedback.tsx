@@ -76,7 +76,15 @@ export function FeedbackWidget() {
 
   return (
     <div className="fixed right-3 bottom-3 z-50 print:hidden">
-      {open ? (
+      {open && state === "sent" ? (
+        // po odeslání zmizí formulář, zůstane jen malé potvrzení; další otevření ukáže prázdný formulář
+        <div role="status" className="card w-64 text-center shadow-lg">
+          <p className="mb-3 text-sm font-medium text-green-700">Díky, dorazilo to.</p>
+          <button type="button" onClick={() => (setOpen(false), setState("idle"))} className="btn-primary px-6">
+            OK
+          </button>
+        </div>
+      ) : open ? (
         <form onSubmit={submit} className="card w-80 shadow-lg">
           <div className="mb-2 flex items-center justify-between">
             <b className="text-sm">Zpětná vazba</b>
@@ -84,9 +92,6 @@ export function FeedbackWidget() {
               ✕
             </button>
           </div>
-          {state === "sent" ? (
-            <p className="text-sm text-green-700">Díky, dorazilo to. Můžete poslat další.</p>
-          ) : null}
           <div className="mb-2 flex gap-1">
             {(
               [
