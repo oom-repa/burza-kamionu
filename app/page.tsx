@@ -28,6 +28,11 @@ export default async function Home() {
           Přihlášení
         </Link>
       </div>
+      <p className="mt-6">
+        <Link href="/o-demu" className="text-sm text-blue-700">
+          O tomto demu – co funguje a jak ho předvést
+        </Link>
+      </p>
     </div>
   );
 }

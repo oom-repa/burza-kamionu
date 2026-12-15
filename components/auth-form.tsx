@@ -76,6 +76,9 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
           ))}
         </div>
       )}
+      <Link href="/o-demu" className="text-sm text-blue-700">
+        O tomto demu – co funguje, co je simulované a jak ho předvést
+      </Link>
       {mode === "sign-up" ? (
         <Link href="/auth/sign-in" className="text-sm text-slate-500">
           Už mám účet

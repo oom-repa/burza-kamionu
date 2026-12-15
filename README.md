@@ -53,6 +53,42 @@ Odesílatelé nákladů a dopravci, hlavně dispečeři u počítače. Provozova
 - Rozhoduje, jestli prototyp ukáže podnikatelský potenciál nápadu.
 - Repo je veřejné: žádná tajemství, v seedu jen vymyšlená data.
 
+## Demo
+
+Stejný text ukazuje appka na stránce **O tomto demu** (`/o-demu`, odkaz z přihlašovací stránky i z hlavičky po přihlášení; `app/o-demu/page.tsx` – při změně upravit obojí).
+
+Burza kamionů páruje náklady odesílatelů s volnými kamiony dopravců, aby kamiony nejezdily zpátky prázdné. Odesílatel vypíše náklad, dopravce ho najde podle trasy s okruhem v kilometrech a termínu a projeví zájem. Po přijetí zájmu se oběma odkryjí kontakty; smlouva, přeprava i platba běží mimo aplikaci.
+
+**Role:** odesílatel (vypisuje náklady, přijímá zájmy, prohlíží volné kamiony), dopravce (hledá náklady, vypisuje volné kamiony, projevuje zájem), provozovatel (schvaluje firmy, vidí aktivitu, řeší spory). Na přihlašovací stránce stačí kliknout na „Vyzkoušet jako …“, heslo všech demo účtů je `demo`.
+
+**Co skutečně funguje**
+- Přihlášení a registrace firmy (registrace jen pro pozvané e-maily), role odesílatel / dopravce / provozovatel.
+- Vypsání nákladu (trasa, termín s tolerancí, zboží, váha, ložné metry, palety, návěs, ADR, cena nebo dohodou).
+- Burza nákladů: filtr podle místa nakládky a vykládky s okruhem v kilometrech, data, návěsu a ceny, řazení podle data nebo Kč/km.
+- Volné kamiony dopravce a k nim návrhy nákladů po trase ve shodném termínu.
+- Zájem dopravce se zprávou a protinabídkou, přijetí odesílatelem – náklad se zarezervuje a oběma se odkryjí kontakty.
+- Označení „hotovo“ po převozu, hodnocení palcem a komentářem, počet dokončených přeprav na profilu firmy.
+- Administrace: schvalování firem, přehled aktivity, zrušení rezervace při sporu, přegenerování demo dat.
+- Staré nabídky po datu nakládky samy expirují. Tlačítko Zpětná vazba vpravo dole ukládá připomínky.
+
+**Co je simulované nebo chybí**
+- Všechny firmy, kontakty, náklady a kamiony jsou vymyšlené. Telefony a e-maily nikam nevedou.
+- Vzdálenost je vzdušnou čarou × 1,3 z tabulky asi 220 měst, cena za kilometr je jen orientační. Žádné mapy ani plánovač tras.
+- Firmy se neověřují v žádném rejstříku – schválení je jen kliknutí provozovatele.
+- Nikomu se neposílají e-maily ani upozornění; nový zájem uvidí odesílatel až po načtení stránky.
+- Demo účty po přihlášení automaticky dostanou ukázkovou firmu a data, ať je hned co zkoušet.
+- Demo provozovatel smí měnit jen ukázková data, skutečné účty jen čte.
+- Mimo rozsah: smlouvy, přepravní doklady, platby a faktury, sledování polohy, napojení na jiné burzy.
+
+**Ukázka za pět minut**
+1. Přihlaste se jako odesílatelka Eva Svobodová a vypište náklad, např. Praha → Mnichov.
+2. Odhlaste se a přihlaste jako dopravce Jan Novák. Na Burze nákladů vyplňte Odkud „Praha“ (rádius 50 km) a Kam / směr „Mnichov“ a klikněte Hledat – uvidíte náklad i orientační Kč/km.
+3. Otevřete náklad, v části „Mám zájem“ napište zprávu a protinabídku a odešlete. V „Moje kamiony a návrhy“ ukažte náklady po trase volného kamionu.
+4. Znovu jako odesílatelka otevřete náklad v „Moje náklady“ a zájem přijměte – odkryjí se kontakty obou stran. Pak klikněte „Přeprava proběhla – označit domluveno/hotovo“ a ohodnoťte dopravce.
+5. Jako provozovatel ukažte schvalování firem a přehled aktivity. Na konci tlačítkem „Přegenerovat demo data“ vraťte demo do výchozího stavu.
+
+**Výchozí stav dema:** tlačítko „Přegenerovat demo data“ (v administraci a na `/o-demu`, jen pro provozovatele, i demo) po potvrzení v jedné transakci smaže data fiktivních firem ze seedu, firem demo účtů a účtů z automatických testů (`*@burza-kamionu-demo.cz`, viz `e2e/`) včetně navázaných zájmů, hodnocení a poptávek po trase, nahraje znovu `seed.sql` (termíny relativně k dnešku) a demo účtům pro všechny role hned doplní firmu a ukázková data (`lib/demo-reset.ts`, `app/actions.ts` → `resetDemo`). Data skutečných účtů a zpětná vazba zůstávají. Unit testy (`npm test`) databázi nepoužívají.
+
 ## Role a stránky
 
 - **Odesílatel** (`/naklady`, `/naklady/novy`, `/kamiony`): vypsání nákladu, zájmy dopravců (přijmout / odmítnout), „hotovo“ po převozu, hodnocení; prohlížení volných kamionů.
@@ -78,6 +114,7 @@ Po registraci si uživatel na `/profil` zvolí odesílatel / dopravce a vyplní 
 - `migrations/NNN_*.sql` + `scripts/migrate.mjs` – migrace (na Vercelu při produkčním buildu); `002_cities.sql` – číselník ~220 měst se souřadnicemi
 - `seed.sql` – fiktivní demo data (3 odesílatelé, 3 dopravci, 12 nákladů, 5 kamionů, termíny relativně k dnešku); nahrává se automaticky při buildu
 - `lib/demo-accounts.mjs` + `scripts/demo-accounts.mjs` – demo účty pro každou roli a jejich automatické založení při buildu
+- `lib/demo-reset.ts` – „Přegenerovat demo data“ (smazání ukázkových dat a zbytků testů, nový seed)
 - `lib/demo-data.ts` – po přihlášení doplní chybějící roli (odesílatel) a fiktivní schválenou firmu, odesílateli 2 vlastní náklady (jeden se zájmem dopravce), dopravci 2 kamiony; demo účtům srovná pevnou roli a přidá data navíc (viz Nasazení)
 - Přijetí zájmu je atomické: `UPDATE loads … WHERE status = 'open'` + unikátní index na přijatý zájem (max. 1 rezervace)
 
@@ -95,7 +132,7 @@ Docker: `docker build -t burza-kamionu . && docker run -p 3000:3000 --env-file .
 
 ## Ověření na živé adrese
 
-`e2e/e2e.mjs` (Playwright, spouští se mimo repo s `npm i playwright`): `BASE=… RUN=… PW=… DEMO=… ADMIN=… node e2e.mjs register`, pak admin přes `db:make-admin` a `node e2e.mjs flow` (náklad Praha→Mnichov, filtr s rádiem a Kč/km, návrhy, zájem s protinabídkou, přijetí a kontakty, hotovo, hodnocení). `e2e/cancel.mjs` – admin zruší rezervaci. Hesla jen v proměnných prostředí.
+`e2e/e2e.mjs` (Playwright, spouští se mimo repo s `npm i playwright`): `BASE=… RUN=… PW=… DEMO=… ADMIN=… node e2e.mjs register`, pak admin přes `db:make-admin` a `node e2e.mjs flow` (náklad Praha→Mnichov, filtr s rádiem a Kč/km, návrhy, zájem s protinabídkou, přijetí a kontakty, hotovo, hodnocení). `e2e/cancel.mjs` – admin zruší rezervaci. Hesla jen v proměnných prostředí. Testy zakládají účty `*@burza-kamionu-demo.cz`; jejich data po sobě uklidí tlačítko „Přegenerovat demo data“.
 
 ## Nasazení (Vercel)
 

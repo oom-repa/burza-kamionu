@@ -3,10 +3,12 @@
 import { and, eq, ne } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { getCompany, getProfile, requireAdminFor, requireCompany, requireVerified } from "@/lib/access";
+import { getCompany, getProfile, requireAdmin, requireAdminFor, requireCompany, requireVerified } from "@/lib/access";
 import { requireUser } from "@/lib/auth";
-import { db } from "@/lib/db";
+import { db, pool } from "@/lib/db";
 import { demoAccountByEmail } from "@/lib/demo-account";
+import { ensureDemoData } from "@/lib/demo-data";
+import { readSeedSql, resetDemoRows } from "@/lib/demo-reset";
 import type { TrailerType } from "@/lib/freight";
 import { allCities, findCity, getLoad } from "@/lib/queries";
 import { companies, interests, loads, profiles, reviews, trucks } from "@/lib/schema";
@@ -194,4 +196,22 @@ export async function cancelReservation(loadId: string) {
       .where(and(eq(interests.loadId, loadId), eq(interests.status, "accepted")));
   });
   revalidatePath("/admin");
+}
+
+/**
+ * „Přegenerovat demo data“: smaže ukázková data a zbytky testů a nahraje výchozí sadu znovu (lib/demo-reset.ts),
+ * demo účtům hned doplní firmu a data. Týká se jen ukázkových dat, proto smí i demo provozovatel.
+ */
+export async function resetDemo(form: FormData) {
+  await requireAdmin();
+  const client = await pool().connect();
+  let accounts;
+  try {
+    accounts = await resetDemoRows(client, await readSeedSql());
+  } finally {
+    client.release();
+  }
+  for (const account of accounts) await ensureDemoData(account);
+  revalidatePath("/", "layout");
+  redirect(text(form, "back") === "/o-demu" ? "/o-demu?pregenerovano=1" : "/admin?pregenerovano=1");
 }

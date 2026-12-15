@@ -44,6 +44,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 </Link>
               ))}
             <span className="ml-auto flex gap-3 text-sm text-slate-300">
+              <Link href="/o-demu" className="hover:text-white">
+                O tomto demu
+              </Link>
               {account ? (
                 <>
                   {account.company ? (
