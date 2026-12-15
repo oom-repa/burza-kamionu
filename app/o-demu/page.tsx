@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ResetDemoButton } from "@/components/reset-demo-button";
 import { currentAccount } from "@/lib/access";
 import { DEMO_ACCOUNTS, DEMO_PASSWORD_INPUT } from "@/lib/demo-account";
 
@@ -13,7 +14,7 @@ const WORKS = [
   "Volné kamiony dopravce a k nim návrhy nákladů po trase ve shodném termínu.",
   "Zájem dopravce se zprávou a protinabídkou, přijetí odesílatelem – náklad se zarezervuje a oběma se odkryjí kontakty.",
   "Označení „hotovo“ po převozu, hodnocení palcem a komentářem, počet dokončených přeprav na profilu firmy.",
-  "Administrace: schvalování firem, přehled aktivity, zrušení rezervace při sporu.",
+  "Administrace: schvalování firem, přehled aktivity, zrušení rezervace při sporu, přegenerování demo dat.",
   "Staré nabídky po datu nakládky samy expirují. Tlačítko Zpětná vazba vpravo dole ukládá připomínky.",
 ];
 
@@ -32,13 +33,14 @@ const STEPS = [
   "Odhlaste se a přihlaste jako dopravce Jan Novák. Na Burze nákladů vyplňte Odkud „Praha“ (rádius 50 km) a Kam / směr „Mnichov“ a klikněte Hledat – uvidíte náklad i orientační Kč/km.",
   "Otevřete náklad, v části „Mám zájem“ napište zprávu a protinabídku a odešlete. V „Moje kamiony a návrhy“ ukažte náklady po trase volného kamionu.",
   "Znovu jako odesílatelka otevřete náklad v „Moje náklady“ a zájem přijměte – odkryjí se kontakty obou stran. Pak klikněte „Přeprava proběhla – označit domluveno/hotovo“ a ohodnoťte dopravce.",
-  "Jako provozovatel ukažte schvalování firem a přehled aktivity.",
+  "Jako provozovatel ukažte schvalování firem a přehled aktivity. Na konci tlačítkem „Přegenerovat demo data“ vraťte demo do výchozího stavu.",
 ];
 
 /** Popis dema pro člověka, který ho nestavěl: co funguje, co je simulované a jak ho za pět minut předvést. */
-export default async function AboutDemoPage() {
+export default async function AboutDemoPage({ searchParams }: { searchParams: Promise<{ pregenerovano?: string }> }) {
   const account = await currentAccount();
   const isAdmin = account?.profile?.role === "admin";
+  const { pregenerovano } = await searchParams;
 
   return (
     <div className="max-w-3xl">
@@ -88,10 +90,20 @@ export default async function AboutDemoPage() {
         ))}
       </ol>
 
+      <h2 className="h2">Výchozí stav dema</h2>
+      <p className="mb-3 text-sm">
+        Tlačítko „Přegenerovat demo data“ (v administraci a tady, jen pro provozovatele) smaže ukázkové firmy, náklady,
+        kamiony, zájmy a hodnocení včetně zbytků po testování a nahraje výchozí sadu znovu – termíny vždy relativně
+        k dnešku. Demo účty pro všechny role zůstanou a hned dostanou svá ukázková data.
+      </p>
+      {pregenerovano && <p className="mb-3 rounded bg-green-100 px-3 py-2 text-sm text-green-800">Demo data jsou přegenerovaná do výchozího stavu.</p>}
       {isAdmin ? (
-        <Link href="/admin" className="btn-primary px-4 py-2">
-          Do administrace
-        </Link>
+        <div className="flex flex-wrap gap-3">
+          <ResetDemoButton back="/o-demu" />
+          <Link href="/admin" className="btn-primary px-4 py-2">
+            Do administrace
+          </Link>
+        </div>
       ) : (
         !account && (
           <Link href="/auth/sign-in" className="btn-primary px-4 py-2">

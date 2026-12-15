@@ -2,6 +2,7 @@ import Link from "next/link";
 import { desc, sql } from "drizzle-orm";
 import { cancelReservation, verifyCompany } from "@/app/actions";
 import { KM_NOTE, LoadTable } from "@/components/load-table";
+import { ResetDemoButton } from "@/components/reset-demo-button";
 import { CompanyBadge } from "@/components/ui";
 import { requireAdmin } from "@/lib/access";
 import { db } from "@/lib/db";
@@ -10,7 +11,7 @@ import { citiesById, companyStats, expireOld, routeOf } from "@/lib/queries";
 import { companies, loads, routeRequests } from "@/lib/schema";
 
 /** Provozovatel: schvalování firem, přehled aktivity, ruční řešení sporů (zrušení rezervace). */
-export default async function AdminPage() {
+export default async function AdminPage({ searchParams }: { searchParams: Promise<{ pregenerovano?: string }> }) {
   await requireAdmin();
   await expireOld();
   const [allCompanies, recentLoads, cityMap, stats, counts, requests] = await Promise.all([
@@ -30,10 +31,15 @@ export default async function AdminPage() {
     db().select().from(routeRequests).orderBy(desc(routeRequests.createdAt)).limit(20),
   ]);
   const names = new Map(allCompanies.map((c) => [c.id, c.name]));
+  const { pregenerovano } = await searchParams;
 
   return (
     <div>
-      <h1 className="h1">Administrace</h1>
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="h1 mr-auto">Administrace</h1>
+        <ResetDemoButton back="/admin" />
+      </div>
+      {pregenerovano && <p className="mb-3 rounded bg-green-100 px-3 py-2 text-sm text-green-800">Demo data jsou přegenerovaná do výchozího stavu.</p>}
       <div className="mb-4 flex flex-wrap gap-2">
         {counts.rows.map((c) => (
           <div key={c.label} className="card min-w-32 text-center">
