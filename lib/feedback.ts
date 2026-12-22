@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { currentAccount } from "@/lib/access";
 import { db } from "@/lib/db";
 import { feedback, routeRequests } from "@/lib/schema";
+import { GITHUB_TIMEOUT_MS } from "@/lib/feedback-limit";
 
 // Zpětná vazba: uloží se do tabulky feedback a zároveň (je-li token) jako issue do soukromého repa zpětné vazby.
 // Token smí jen zakládat issues v tom jednom repu a nikdy neopustí server.
@@ -130,6 +131,7 @@ async function createIssue(row: Omit<typeof feedback.$inferInsert, "kind"> & { k
   const post = (labels: string[]) =>
     fetch(`https://api.github.com/repos/${repo}/issues`, {
       method: "POST",
+      signal: AbortSignal.timeout(GITHUB_TIMEOUT_MS),
       headers: {
         Authorization: `Bearer ${token}`,
         Accept: "application/vnd.github+json",
