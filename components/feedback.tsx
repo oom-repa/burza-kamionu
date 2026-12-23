@@ -37,7 +37,7 @@ async function sendFeedback(data: { kind: Kind; message: string; question?: stri
       lastError,
     }),
   });
-  if (!res.ok) throw new Error("Odeslání se nepovedlo");
+  if (!res.ok) throw new Error(res.status === 429 ? ((await res.json().catch(() => null)) as { error?: string } | null)?.error : "Odeslání se nepovedlo, zkuste to prosím znovu.");
 }
 
 const WHO_KEY = "feedback-who";
@@ -49,6 +49,7 @@ export function FeedbackWidget() {
   const [message, setMessage] = useState("");
   const [who, setWho] = useState("");
   const [state, setState] = useState<"idle" | "sending" | "sent" | "error">("idle");
+  const [error, setError] = useState("");
 
   useEffect(() => {
     const od = new URLSearchParams(window.location.search).get("od");
@@ -69,7 +70,8 @@ export function FeedbackWidget() {
       await sendFeedback({ kind, message, who });
       setMessage("");
       setState("sent");
-    } catch {
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Odeslání se nepovedlo, zkuste to prosím znovu.");
       setState("error");
     }
   }
@@ -111,7 +113,7 @@ export function FeedbackWidget() {
           <button disabled={state === "sending" || !message.trim()} className="btn-primary mt-2 w-full">
             {state === "sending" ? "Odesílám…" : "Odeslat"}
           </button>
-          {state === "error" && <p className="mt-1 text-xs text-red-700">Odeslání se nepovedlo, zkuste to prosím znovu.</p>}
+          {state === "error" && <p className="mt-1 text-xs text-red-700">{error}</p>}
         </form>
       ) : (
         <button onClick={openPanel} className="btn-primary shadow-lg">
@@ -245,6 +247,7 @@ export function RouteRequestForm({ route }: { route: Route }) {
   const [r, setR] = useState(route);
   const [note, setNote] = useState("");
   const [state, setState] = useState<"idle" | "sending" | "sent" | "error">("idle");
+  const [error, setError] = useState("");
   const set = (k: keyof Route) => (e: React.ChangeEvent<HTMLInputElement>) => setR({ ...r, [k]: e.target.value });
 
   async function submit(e: React.FormEvent) {
@@ -254,7 +257,8 @@ export function RouteRequestForm({ route }: { route: Route }) {
       await sendFeedback({ kind: "route_request", question: "Jakou trasu a termín hledáte?", message: note, route: r });
       setState("sent");
       router.refresh();
-    } catch {
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Odeslání se nepovedlo, zkuste to prosím znovu.");
       setState("error");
     }
   }
@@ -290,7 +294,7 @@ export function RouteRequestForm({ route }: { route: Route }) {
         <button disabled={state === "sending" || (!r.fromCity && !r.toCity)} className="btn-primary col-span-full justify-self-start">
           {state === "sending" ? "Ukládám…" : "Uložit poptávku po trase"}
         </button>
-        {state === "error" && <p className="col-span-full text-xs text-red-700">Uložení se nepovedlo, zkuste to prosím znovu.</p>}
+        {state === "error" && <p className="col-span-full text-xs text-red-700">{error}</p>}
       </div>
     </form>
   );
