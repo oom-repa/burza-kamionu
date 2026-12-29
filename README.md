@@ -1,5 +1,7 @@
 # Burza kamionů (burza-kamionu)
 
+**Běží na:** https://burza-kamionu.vercel.app
+
 Load board (MVP): odesílatelé vypisují náklady, dopravci volné kamiony a zpáteční trasy. Burza je páruje podle trasy (rádius km), termínu a návěsu, ukazuje orientační Kč/km a „návrhy“ nákladů po trase kamionu. Po přijetí zájmu se oběma stranám odkryjí kontakty; smlouva, přeprava i platba běží mimo systém.
 
 **Stack:** Next.js 16 (App Router) + TypeScript + Tailwind, Neon Postgres + Drizzle (jen query builder), Neon Auth (Managed Better Auth, e-mail + heslo). Hosting Vercel (`fra1`), `Dockerfile` jako záložní cesta.
